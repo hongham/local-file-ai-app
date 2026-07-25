@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -63,4 +63,16 @@ app.on('activate', () => {
   }
 })
 
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  // OS 네이티브 폴더 선택 창을 여는 IPC 핸들러.
+  // 렌더러(window.api.selectFolder)에서 호출 → 선택된 폴더 경로 반환(취소 시 null).
+  ipcMain.handle('dialog:openDirectory', async () => {
+    const result = win
+      ? await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
+      : await dialog.showOpenDialog({ properties: ['openDirectory'] })
+    if (result.canceled || result.filePaths.length === 0) return null
+    return result.filePaths[0]
+  })
+
+  createWindow()
+})
